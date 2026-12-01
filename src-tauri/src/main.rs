@@ -85,6 +85,14 @@ fn open_attachment(path: String, reveal: bool) -> Result<(), String> {
     result.map_err(|e| format!("打开失败: {e}"))
 }
 
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+struct DuePreset {
+    id: String,
+    name: String,
+    time: String,
+    days: i64,
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Store {
     version: u8,
@@ -92,6 +100,9 @@ struct Store {
     /// 每天独立的记事本：key=日期（YYYY-MM-DD）。旧数据无此字段，反序列化默认 None
     #[serde(default, rename = "dayNotes", skip_serializing_if = "Option::is_none")]
     day_notes: Option<std::collections::HashMap<String, String>>,
+    /// 快捷时间标签。旧数据无此字段，反序列化默认 None
+    #[serde(default, rename = "duePresets", skip_serializing_if = "Option::is_none")]
+    due_presets: Option<Vec<DuePreset>>,
 }
 
 /// 返回数据目录：~/Library/Application Support/com.planbook.app
@@ -112,6 +123,7 @@ fn load_plans(app: tauri::AppHandle) -> Result<Store, String> {
             version: 1,
             plans: Vec::new(),
             day_notes: None,
+            due_presets: None,
         });
     }
     let data = fs::read_to_string(&path).map_err(|e| format!("读取失败: {e}"))?;
@@ -127,21 +139,25 @@ fn save_plans(
     app: tauri::AppHandle,
     plans: Vec<Plan>,
     day_notes: Option<std::collections::HashMap<String, String>>,
+    due_presets: Option<Vec<DuePreset>>,
     source: String,
 ) -> Result<(), String> {
     let path = store_path(&app)?;
-    // 旧版调用方不传记事本时，沿用磁盘上已有数据，避免被覆盖清空
-    let day_notes = match day_notes {
-        Some(n) => Some(n),
-        None => fs::read_to_string(&path)
+    // 旧版调用方不传这些字段时，沿用磁盘上已有数据，避免被覆盖清空
+    let old: Option<Store> = if day_notes.is_none() || due_presets.is_none() {
+        fs::read_to_string(&path)
             .ok()
             .and_then(|s| serde_json::from_str::<Store>(&s).ok())
-            .and_then(|old| old.day_notes),
+    } else {
+        None
     };
+    let day_notes = day_notes.or_else(|| old.as_ref().and_then(|o| o.day_notes.clone()));
+    let due_presets = due_presets.or_else(|| old.and_then(|o| o.due_presets.clone()));
     let store = Store {
         version: 1,
         plans,
         day_notes,
+        due_presets,
     };
     let data =
         serde_json::to_string_pretty(&store).map_err(|e| format!("序列化失败: {e}"))?;
@@ -206,11 +222,13 @@ fn export_plans(
     path: String,
     plans: Vec<Plan>,
     day_notes: Option<std::collections::HashMap<String, String>>,
+    due_presets: Option<Vec<DuePreset>>,
 ) -> Result<String, String> {
     let store = Store {
         version: 1,
         plans,
         day_notes,
+        due_presets,
     };
     let data =
         serde_json::to_string_pretty(&store).map_err(|e| format!("序列化失败: {e}"))?;

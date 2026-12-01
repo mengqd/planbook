@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { confirm } from '@tauri-apps/plugin-dialog';
-import type { Plan } from '../lib/types';
+import type { DuePreset, Plan } from '../lib/types';
 import { formatTime, dueStatus } from '../lib/date';
 import DateTimePicker from './DateTimePicker';
 import LabelDropdown from './LabelDropdown';
@@ -14,6 +14,7 @@ interface Props {
   onToggle: (id: string) => void;
   onUpdate: (id: string, patch: Partial<Plan>) => void;
   onRemove: (id: string) => void;
+  duePresets: DuePreset[];
 }
 
 /** 工时时长枚举（小时数）；'01' 表示加班 1 小时 */
@@ -29,6 +30,7 @@ export default function PlanItem({
   onToggle,
   onUpdate,
   onRemove,
+  duePresets,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(plan.title);
@@ -126,7 +128,12 @@ export default function PlanItem({
           <div className="edit-due">
             <span>截止时间</span>
             <DateTimePicker value={due} onChange={setDue} placeholder="设置截止时间" />
-            <LabelDropdown value={due} anchorDate={plan.date} onChange={setDue} />
+            <LabelDropdown
+              value={due}
+              anchorDate={plan.date}
+              onChange={setDue}
+              presets={duePresets}
+            />
           </div>
         </div>
       ) : (

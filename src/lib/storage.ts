@@ -25,7 +25,12 @@ export async function loadStore(): Promise<Store> {
     const data = JSON.parse(raw);
     // 兼容旧版只存 Plan 数组的格式
     if (Array.isArray(data)) return { version: 1, plans: data as Plan[] };
-    return { version: 1, plans: data.plans ?? [], dayNotes: data.dayNotes };
+    return {
+      version: 1,
+      plans: data.plans ?? [],
+      dayNotes: data.dayNotes,
+      duePresets: data.duePresets,
+    };
   } catch {
     return { version: 1, plans: [] };
   }
@@ -38,6 +43,7 @@ export async function loadPlans(): Promise<Plan[]> {
 export async function savePlans(
   plans: Plan[],
   dayNotes?: Record<string, string>,
+  duePresets?: import('./types').DuePreset[],
 ): Promise<void> {
   if (isTauri) {
     try {
@@ -45,6 +51,7 @@ export async function savePlans(
       await invoke('save_plans', {
         plans,
         ...(dayNotes ? { dayNotes } : {}),
+        ...(duePresets ? { duePresets } : {}),
         source,
       });
       return;
@@ -55,7 +62,12 @@ export async function savePlans(
   try {
     localStorage.setItem(
       LS_KEY,
-      JSON.stringify({ version: 1, plans, ...(dayNotes ? { dayNotes } : {}) }),
+      JSON.stringify({
+        version: 1,
+        plans,
+        ...(dayNotes ? { dayNotes } : {}),
+        ...(duePresets ? { duePresets } : {}),
+      }),
     );
   } catch (e) {
     console.warn('[planbook] localStorage save failed', e);
@@ -66,6 +78,7 @@ export async function savePlans(
 export async function exportPlans(
   plans: Plan[],
   dayNotes?: Record<string, string>,
+  duePresets?: import('./types').DuePreset[],
 ): Promise<string | null> {
   if (isTauri) {
     try {
@@ -78,6 +91,7 @@ export async function exportPlans(
         path: p,
         plans,
         ...(dayNotes ? { dayNotes } : {}),
+        ...(duePresets ? { duePresets } : {}),
       });
       return path;
     } catch (e) {
@@ -88,7 +102,12 @@ export async function exportPlans(
   const blob = new Blob(
     [
       JSON.stringify(
-        { version: 1, plans, ...(dayNotes ? { dayNotes } : {}) },
+        {
+          version: 1,
+          plans,
+          ...(dayNotes ? { dayNotes } : {}),
+          ...(duePresets ? { duePresets } : {}),
+        },
         null,
         2,
       ),
@@ -140,6 +159,7 @@ export async function importPlans(): Promise<Store | null> {
               version: 1,
               plans: data.plans as Plan[],
               dayNotes: data.dayNotes,
+              duePresets: data.duePresets,
             });
           } else {
             reject(new Error('文件格式不正确：顶层需包含 "plans" 数组'));
