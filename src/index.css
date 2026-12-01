@@ -122,6 +122,8 @@ body {
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
+  /* 主窗口拉高时日历卡不跟着拉伸，保持内容的最小高度 */
+  align-self: start;
 }
 
 .cal-header {
@@ -190,9 +192,9 @@ body {
 .grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  grid-auto-rows: 1fr;
+  /* 日期格子固定最小高度，不随主窗口高度均分拉伸 */
+  grid-auto-rows: minmax(46px, auto);
   gap: 5px;
-  flex: 1;
 }
 
 .cell {
