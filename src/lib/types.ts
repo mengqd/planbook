@@ -20,9 +20,18 @@ export interface Plan {
   duration?: string;
 }
 
+export interface DuePreset {
+  id: string;
+  name: string;
+  time: string; // HH:MM
+  days: number; // 0 = 当天，N = N 天后
+}
+
 export interface Store {
   version: number;
   plans: Plan[];
   /** 每天独立的记事本：key=日期（YYYY-MM-DD）。旧数据可能没有该字段 */
   dayNotes?: Record<string, string>;
+  /** 快捷时间标签。旧数据可能没有该字段 */
+  duePresets?: DuePreset[];
 }

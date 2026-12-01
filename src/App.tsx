@@ -20,6 +20,8 @@ export default function App() {
     plans,
     dayNotes,
     setDayNote,
+    duePresets,
+    setDuePresets,
     addPlan,
     updatePlan,
     attachFiles,
@@ -139,6 +141,7 @@ export default function App() {
             dayNote={dayNotes[selectedDate] ?? ''}
             onNoteChange={(text) => setDayNote(selectedDate, text)}
             noteFocus={noteFocus}
+            duePresets={duePresets}
             onAdd={addPlan}
             onToggle={togglePlan}
             onUpdate={updatePlan}
@@ -168,6 +171,8 @@ export default function App() {
       <LabelManagerDialog
         open={labelOpen}
         onClose={() => setLabelOpen(false)}
+        presets={duePresets}
+        onChange={setDuePresets}
       />
 
       <SearchDialog

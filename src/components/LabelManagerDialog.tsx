@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { loadPresets, savePresets, uid, type DuePreset } from '../lib/duePresets';
+import { uid } from '../lib/duePresets';
+import type { DuePreset } from '../lib/types';
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  presets: DuePreset[];
+  onChange: (next: DuePreset[]) => void;
 }
 
-export default function LabelManagerDialog({ open, onClose }: Props) {
-  const [presets, setPresets] = useState<DuePreset[]>(() => loadPresets());
+export default function LabelManagerDialog({ open, onClose, presets, onChange }: Props) {
   const [editing, setEditing] = useState<DuePreset | null>(null);
   const [form, setForm] = useState({ name: '', time: '18:00', days: 0 });
 
@@ -37,17 +39,12 @@ export default function LabelManagerDialog({ open, onClose }: Props) {
     } else {
       next = [...presets, { id: uid(), name, time: form.time, days }];
     }
-    setPresets(next);
-    savePresets(next);
-    window.dispatchEvent(new Event('duePresetsChanged'));
+    onChange(next);
     setEditing(null);
   };
 
   const del = (id: string) => {
-    const next = presets.filter((p) => p.id !== id);
-    setPresets(next);
-    savePresets(next);
-    window.dispatchEvent(new Event('duePresetsChanged'));
+    onChange(presets.filter((p) => p.id !== id));
   };
 
   const sub = (p: DuePreset) =>
