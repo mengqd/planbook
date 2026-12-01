@@ -250,17 +250,13 @@ body {
 }
 
 .cell.today::after {
-  content: '今';
+  content: '';
   position: absolute;
-  bottom: 2px;
-  left: 3px;
-  font-size: 8px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--brand);
-  background: none;
-  width: auto;
-  height: auto;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--brand);
 }
 
 .cell.selected {
