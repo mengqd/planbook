@@ -35,6 +35,9 @@ struct Plan {
     // default: 兼容历史 plans.json（没有该字段的旧数据）
     #[serde(default)]
     attachments: Vec<Attachment>,
+    /// 工时时长（小时数枚举，如 '8'/'2'/'01'）。旧数据没有该字段，默认 None
+    #[serde(default)]
+    duration: Option<String>,
 }
 
 /// 探测拖入 / 已绑定的路径：名称、类型、是否仍然存在
