@@ -1,36 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadPresets, applyPreset, type DuePreset } from '../lib/duePresets';
+import { applyPreset } from '../lib/duePresets';
+import type { DuePreset } from '../lib/types';
 
 interface Props {
   value: string | null;
   onChange: (iso: string | null) => void;
   /** 任务所属日期（YYYY-MM-DD），标签时间会落在该日期上 */
   anchorDate?: string;
+  /** 持久化的快捷标签列表 */
+  presets: DuePreset[];
 }
 
-export default function LabelDropdown({ value, onChange, anchorDate }: Props) {
+export default function LabelDropdown({ value, onChange, anchorDate, presets }: Props) {
   const [open, setOpen] = useState(false);
-  const [presets, setPresets] = useState<DuePreset[]>([]);
   const [applied, setApplied] = useState<DuePreset | null>(null);
   const appliedIso = useRef<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (open) setPresets(loadPresets());
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    const onChanged = () => setPresets(loadPresets());
     document.addEventListener('mousedown', onDoc);
-    window.addEventListener('duePresetsChanged', onChanged);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      window.removeEventListener('duePresetsChanged', onChanged);
-    };
+    return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
   // 外部改了截止时间（日历选择 / 清除）时，清除已选标签标记，避免误导
