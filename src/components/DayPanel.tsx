@@ -6,7 +6,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import type { Attachment, Plan } from '../lib/types';
+import type { Attachment, DuePreset, Plan } from '../lib/types';
 import { getDayInfo } from '../lib/holidays';
 import { formatDate, parseDate } from '../lib/date';
 import { inspectPaths, type PathInfo } from '../lib/attachments';
@@ -33,6 +33,8 @@ interface Props {
   onNoteChange: (text: string) => void;
   /** 搜索命中的定位请求（通过 ts 区分先后） */
   noteFocus: NoteFocus | null;
+  /** 持久化的快捷时间标签 */
+  duePresets: DuePreset[];
   onAdd: (
     title: string,
     note?: string,
@@ -90,6 +92,7 @@ export default function DayPanel({
   dayNote,
   onNoteChange,
   noteFocus,
+  duePresets,
   onAdd,
   onToggle,
   onUpdate,
@@ -497,7 +500,7 @@ export default function DayPanel({
       <div className="add-due">
         <span>截止时间</span>
         <DateTimePicker value={due} onChange={setDue} placeholder="设置截止时间" />
-        <LabelDropdown value={due} anchorDate={date} onChange={setDue} />
+        <LabelDropdown value={due} anchorDate={date} onChange={setDue} presets={duePresets} />
       </div>
 
       <ul className={`plan-list${blankActive ? ' drop-blank' : ''}`}>
@@ -514,6 +517,7 @@ export default function DayPanel({
             onToggle={onToggle}
             onUpdate={onUpdate}
             onRemove={onRemove}
+            duePresets={duePresets}
           />
         ))}
       </ul>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
-import type { Attachment, Plan } from '../lib/types';
+import type { Attachment, DuePreset, Plan } from '../lib/types';
 import { currentWindowLabel } from '../lib/window';
 import {
   loadStore,
@@ -23,6 +23,8 @@ export function usePlans() {
   const [plans, setPlans] = useState<Plan[]>([]);
   /** 每天独立的记事本：key=日期 */
   const [dayNotes, setDayNotes] = useState<Record<string, string>>({});
+  /** 快捷时间标签（持久化到 plans.json） */
+  const [duePresets, setDuePresets] = useState<DuePreset[]>([]);
   const [selectedDate, setSelectedDate] = useState<DateStr>(todayStr());
   const [loading, setLoading] = useState(true);
   const saveTimer = useRef<number | null>(null);
@@ -36,6 +38,7 @@ export function usePlans() {
         if (active) {
           setPlans(store.plans ?? []);
           setDayNotes(store.dayNotes ?? {});
+          setDuePresets(store.duePresets ?? []);
           setLoading(false);
         }
       })
@@ -52,6 +55,7 @@ export function usePlans() {
       skipNextSave.current = true;
       setPlans(store.plans ?? []);
       setDayNotes(store.dayNotes ?? {});
+      setDuePresets(store.duePresets ?? []);
     } catch (e) {
       console.warn('[planbook] 重新加载失败', e);
     }
@@ -81,14 +85,14 @@ export function usePlans() {
     }
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
-      savePlans(plans, dayNotes).catch((e) =>
+      savePlans(plans, dayNotes, duePresets).catch((e) =>
         console.error('[planbook] 保存失败', e),
       );
     }, 500);
     return () => {
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
     };
-  }, [plans, dayNotes, loading]);
+  }, [plans, dayNotes, duePresets, loading]);
 
   const plansByDate = useMemo(() => {
     const m = new Map<string, Plan[]>();
@@ -185,10 +189,10 @@ export function usePlans() {
   }, []);
 
   const doExport = useCallback(async () => {
-    const path = await exportPlans(plans, dayNotes);
+    const path = await exportPlans(plans, dayNotes, duePresets);
     if (path) alert(`已导出到：\n${path}`);
     else alert('已导出（浏览器下载）');
-  }, [plans, dayNotes]);
+  }, [plans, dayNotes, duePresets]);
 
   const doImport = useCallback(async () => {
     try {
@@ -196,6 +200,7 @@ export function usePlans() {
       if (imported) {
         setPlans(imported.plans ?? []);
         setDayNotes(imported.dayNotes ?? {});
+        setDuePresets(imported.duePresets ?? []);
       }
     } catch (e) {
       alert(
@@ -216,6 +221,8 @@ export function usePlans() {
     plans,
     dayNotes,
     setDayNote,
+    duePresets,
+    setDuePresets,
     selectedDate,
     setSelectedDate,
     selectedPlans,

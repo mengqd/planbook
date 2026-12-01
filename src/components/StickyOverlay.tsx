@@ -33,14 +33,16 @@ export default function StickyOverlay() {
     () => localStorage.getItem(LS_THEME) === 'light',
   );
   const inputRef = useRef<HTMLInputElement>(null);
-  // 保留记事本数据：本窗口保存任务时必须原样写回，否则会覆盖掉主窗口写的记事
+  // 保留记事本和标签数据：本窗口保存任务时必须原样写回，否则会覆盖主窗口的数据
   const dayNotesRef = useRef<Record<string, string>>({});
+  const duePresetsRef = useRef<import('../lib/types').DuePreset[]>([]);
 
   const refresh = useCallback(async () => {
     try {
       const store = await loadStore();
       setAll(store.plans ?? []);
       dayNotesRef.current = store.dayNotes ?? {};
+      duePresetsRef.current = store.duePresets ?? [];
     } catch (e) {
       console.warn('[planbook] 便签读取失败', e);
     }
@@ -89,7 +91,7 @@ export default function StickyOverlay() {
   const persist = async (next: Plan[]) => {
     setAll(next);
     try {
-      await savePlans(next, dayNotesRef.current);
+      await savePlans(next, dayNotesRef.current, duePresetsRef.current);
     } catch (e) {
       console.warn('[planbook] 便签保存失败', e);
     }
