@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import type { Attachment, Plan } from '../lib/types';
 import { getDayInfo } from '../lib/holidays';
@@ -124,6 +130,48 @@ export default function DayPanel({
   const [noteDraft, setNoteDraft] = useState('');
   const noteCancelRef = useRef(false);
   const noteViewRef = useRef<HTMLDivElement>(null);
+
+  // 记事本高度：拖动上边缘调整，存本地数据，下次打开保持
+  const [noteHeight, setNoteHeight] = useState(() => {
+    const n = Number(localStorage.getItem('planbook:day-note-height'));
+    return n >= 120 && n <= 620 ? n : 220;
+  });
+  const noteHeightRef = useRef(noteHeight);
+  noteHeightRef.current = noteHeight;
+  const noteDragRef = useRef<{ y: number; h: number } | null>(null);
+
+  const onNoteResizeMove = useCallback((e: MouseEvent) => {
+    const drag = noteDragRef.current;
+    if (!drag) return;
+    const next = Math.min(620, Math.max(120, drag.h + (drag.y - e.clientY)));
+    noteHeightRef.current = next;
+    setNoteHeight(next);
+  }, []);
+  const onNoteResizeEnd = useCallback(() => {
+    noteDragRef.current = null;
+    document.body.style.userSelect = '';
+    localStorage.setItem('planbook:day-note-height', String(noteHeightRef.current));
+    window.removeEventListener('mousemove', onNoteResizeMove);
+    window.removeEventListener('mouseup', onNoteResizeEnd);
+  }, [onNoteResizeMove]);
+
+  const startNoteResize = (e: ReactMouseEvent) => {
+    e.preventDefault();
+    noteDragRef.current = { y: e.clientY, h: noteHeightRef.current };
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', onNoteResizeMove);
+    window.addEventListener('mouseup', onNoteResizeEnd);
+  };
+
+  // 组件卸载时清理拖拽监听
+  useEffect(
+    () => () => {
+      window.removeEventListener('mousemove', onNoteResizeMove);
+      window.removeEventListener('mouseup', onNoteResizeEnd);
+      document.body.style.userSelect = '';
+    },
+    [onNoteResizeMove, onNoteResizeEnd],
+  );
 
   const startNoteEdit = () => {
     setNoteDraft(dayNote);
@@ -471,7 +519,14 @@ export default function DayPanel({
       </ul>
 
       {/* 每日任意记事：每天独立保存，可被全局搜索并定位到关键词 */}
-      <div className="day-note">
+      <div className="day-note" style={{ height: noteHeight }}>
+        <div
+          className="day-note-resizer"
+          onMouseDown={startNoteResize}
+          title="拖动上边缘调整记事区域高度（自动记住）"
+        >
+          <span className="day-note-grip" />
+        </div>
         <div className="day-note-head">
           <span className="day-note-label">📝 当日记事</span>
           {dayNote && !noteEditing && (
